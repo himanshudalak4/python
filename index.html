@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Playground — Code, Output, Trace &amp; Graphics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-page: #05070a;
+    --bg-card: #0a0d12;
+    --code-bg: #12151b;
+    --code-border: #232830;
+    --code-text: #c7ccd3;
+    --title-a: #5dcaa5;
+    --title-b: #9fe1cb;
+    --star: #e8b64a;
+    --active-bg: #1c3d33;
+    --active-border: #5dcaa5;
+    --btn-bg: #161a21;
+    --btn-border: #2a3038;
+    --btn-text-primary: #9fe1cb;
+    --btn-text-secondary: #8b9099;
+    --muted: #6b7280;
+    --red: #e88a7d;
+    --green: #7ee787;
+    --blue: #7aa2d9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg-page); }
+  body {
+    display: flex; justify-content: center; align-items: center;
+    padding: 20px 16px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .card {
+    width: 100%; max-width: 1180px;
+    background: var(--bg-card);
+    border-radius: 20px;
+    border: 0.5px solid #1a1e26;
+    padding: 1.5rem 2rem 1.5rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 901px) {
+    html, body { overflow: hidden; }
+    .card { height: calc(100vh - 40px); }
+  }
+  .credit-tag {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #1a1300;
+    background: var(--star);
+    border: 0.5px solid #c99a3a;
+    border-radius: 999px;
+    padding: 8px 20px;
+    box-shadow: 0 0 14px rgba(232, 182, 74, 0.35);
+  }
+  h1 {
+    text-align: center;
+    font-size: clamp(20px, 3.5vw, 26px);
+    font-weight: 700; margin: 0 0 4px;
+    background: linear-gradient(90deg, var(--title-a), var(--title-b));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    letter-spacing: 0.01em;
+  }
+  .subtitle { text-align: center; font-size: 12.5px; color: var(--muted); margin: 0 0 16px; }
+  .subtitle code { color: var(--btn-text-primary); }
+
+  .grid4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 900px) {
+    .grid4 { grid-template-columns: 1fr; grid-template-rows: none; }
+  }
+
+  .col { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+
+  .panel-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; letter-spacing: 0.08em; color: var(--muted);
+    margin: 0 0 8px; text-transform: uppercase; flex-shrink: 0;
+  }
+  .panel-label .count { color: var(--btn-text-secondary); text-transform: none; letter-spacing: 0; }
+
+  .box {
+    background: var(--code-bg);
+    border: 0.5px solid var(--code-border);
+    border-radius: 12px;
+    overflow: auto;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 900px) {
+    .col { height: auto; }
+    .box { min-height: 220px; max-height: 320px; flex: none; }
+  }
+
+  /* Code panel */
+  .editor-shell { display: flex; height: 100%; align-items: stretch; }
+  #lines {
+    padding: 1.1rem 10px 1.1rem 0; text-align: right; color: #3a4552;
+    font-size: 12.5px; line-height: 1.9; user-select: none;
+    border-right: 1px solid var(--code-border); min-width: 34px;
+    white-space: pre; overflow: hidden;
+  }
+  #code {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+    resize: none; color: var(--code-text); font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px; line-height: 1.9; padding: 1.1rem 1.25rem; tab-size: 4; white-space: pre;
+    width: 100%;
+  }
+  #codeView { display: none; padding: 1.1rem 1.25rem; font-size: 12.5px; line-height: 1.9; }
+  #codeView .cline { display: block; padding-left: 10px; margin-left: -10px; border-radius: 4px; white-space: pre; }
+  #codeView .cline.active { background: var(--active-bg); border-left: 3px solid var(--active-border); padding-left: 7px; color: var(--btn-text-primary); }
+  .editor-shell.animating #code { display: none; }
+  .editor-shell.animating #codeView { display: block; flex: 1; overflow: auto; }
+
+  /* Output panel */
+  #outputBox {
+    padding: 1rem 1.1rem; font-size: 12.5px; line-height: 1.7; color: var(--code-text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #outputBox .placeholder { color: var(--muted); font-style: italic; }
+  #outputBox .err-line { color: var(--red); }
+
+  /* Execution table */
+  table.log { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.log th {
+    text-align: left; padding: 6px 10px; color: var(--muted); font-weight: 500;
+    position: sticky; top: 0; background: var(--code-bg); z-index: 1;
+  }
+  table.log td { padding: 4px 10px; color: var(--code-text); vertical-align: top; white-space: pre-wrap; word-break: break-word; }
+  table.log tr.odd td { background: #171b23; }
+  table.log tr.current td { background: var(--active-bg); color: var(--btn-text-primary); }
+  table.log td.lineno { color: var(--star); font-weight: 700; }
+  table.log .empty-row td { color: var(--muted); font-style: italic; text-align: center; padding: 24px 8px; }
+
+  /* Graphics panel */
+  #graphicsBox { padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 10px; }
+  #graphicsBox .placeholder { color: var(--muted); font-style: italic; font-size: 12.5px; }
+  .var-card { display: flex; flex-direction: column; gap: 4px; }
+  .var-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .var-name { color: var(--btn-text-primary); font-weight: 700; }
+  .var-val { color: var(--code-text); }
+  .var-bar-track { height: 8px; border-radius: 4px; background: #1a1f28; overflow: hidden; }
+  .var-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--title-a), var(--title-b)); transition: width 0.15s ease; }
+  .var-bar-fill.neg { background: linear-gradient(90deg, var(--red), #f2b8a3); }
+  .var-cells { display: flex; flex-wrap: wrap; gap: 6px; }
+  .var-cell {
+    min-width: 34px; height: 34px; padding: 0 6px; border-radius: 6px;
+    background: #151922; border: 1px solid var(--code-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--star); font-weight: 700;
+  }
+
+  .controls { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; flex-shrink: 0; }
+  .btn {
+    background: var(--btn-bg); border: 0.5px solid var(--btn-border); border-radius: 8px;
+    padding: 9px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.02em;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .btn:hover { border-color: #3a4150; background: #1a1f28; }
+  .btn.primary { color: var(--btn-text-primary); }
+  .btn.secondary { color: var(--btn-text-secondary); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:focus-visible { outline: 2px solid var(--title-a); outline-offset: 2px; }
+
+  .speed { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+  .speed input[type="range"] { width: 100px; accent-color: var(--title-a); }
+
+  .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; transition: background 0.2s; }
+  .pip.ready { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .pip.busy { background: var(--star); box-shadow: 0 0 6px var(--star); animation: pulse 1s infinite; }
+  .pip.err { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .status { text-align: center; margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 16px; display: flex; justify-content: center; align-items: center; gap: 8px; flex-shrink: 0; }
+  .status b { color: var(--btn-text-primary); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">Python playground with four panels: editable code, console output, a step-by-step execution trace table, and a graphical panel showing variable values as they change</h2>
+
+<div class="card">
+  <div class="credit-tag">by Himanshu Dalak</div>
+  <h1>Python Playground</h1>
+  <p class="subtitle">Write Python, hit <code>Run</code> — watch it execute line by line across four views</p>
+
+  <div class="grid4">
+    <div class="col">
+      <p class="panel-label"><span>Code</span><span class="count" id="charcount">0 chars</span></p>
+      <div class="box">
+        <div class="editor-shell" id="editorShell">
+          <div id="lines">1</div>
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div id="codeView"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="panel-label"><span>Output</span><span class="count" id="outcount">0 chars</span></p>
+      <div class="box">
+        <div id="outputBox"><span class="placeholder">console output will appear here</span></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="panel-label"><span>Execution</span><span class="count" id="stepcount">0 / 0 steps</span></p>
+      <div class="box">
+        <table class="log">
+          <thead><tr><th>#</th><th>line</th><th>source</th></tr></thead>
+          <tbody id="logBody"><tr class="empty-row"><td colspan="3">run your code to see the step-by-step trace</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="panel-label"><span>Graphics</span><span class="count" id="varcount">0 vars</span></p>
+      <div class="box">
+        <div id="graphicsBox"><span class="placeholder">live variable state will appear here</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="runBtn" type="button" disabled><i>&#9654;</i> Run</button>
+    <button class="btn secondary" id="playBtn" type="button" disabled><i>&#9654;</i> Play</button>
+    <button class="btn secondary" id="resetBtn" type="button"><i>&#8635;</i> Reset</button>
+    <div class="speed"><span>SPEED</span><input type="range" id="speed" min="60" max="600" value="220" step="20"></div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite">
+    <span class="pip" id="pip"></span><span id="statusText">loading interpreter…</span>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+<script>
+(function () {
+  const codeEl = document.getElementById('code');
+  const codeViewEl = document.getElementById('codeView');
+  const editorShell = document.getElementById('editorShell');
+  const linesEl = document.getElementById('lines');
+  const outputBox = document.getElementById('outputBox');
+  const logBody = document.getElementById('logBody');
+  const graphicsBox = document.getElementById('graphicsBox');
+  const runBtn = document.getElementById('runBtn');
+  const playBtn = document.getElementById('playBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const speedInput = document.getElementById('speed');
+  const pip = document.getElementById('pip');
+  const statusText = document.getElementById('statusText');
+  const charcount = document.getElementById('charcount');
+  const outcount = document.getElementById('outcount');
+  const stepcount = document.getElementById('stepcount');
+  const varcount = document.getElementById('varcount');
+
+  const sample = `# Write Python here and hit Run
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+result = []
+for i in range(8):
+    result.append(fib(i))
+    print(f"fib({i}) = {fib(i)}")
+`;
+  codeEl.value = sample;
+
+  let pyodide = null;
+  let trace = null;       // { events: [...], error, truncated }
+  let playTimer = null;
+  let stepIndex = 0;
+  let maxAbsNum = 1;
+
+  function esc(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function updateLines() {
+    const n = codeEl.value.split('\n').length;
+    let s = '';
+    for (let i = 1; i <= n; i++) s += i + '\n';
+    linesEl.textContent = s;
+    charcount.textContent = codeEl.value.length + ' chars';
+  }
+  codeEl.addEventListener('input', updateLines);
+  codeEl.addEventListener('scroll', () => { linesEl.scrollTop = codeEl.scrollTop; });
+  updateLines();
+
+  function setStatus(text, cls) {
+    statusText.textContent = text;
+    pip.className = 'pip' + (cls ? ' ' + cls : '');
+  }
+
+  function resetPanels() {
+    stopPlay();
+    trace = null;
+    stepIndex = 0;
+    editorShell.classList.remove('animating');
+    outputBox.innerHTML = '<span class="placeholder">console output will appear here</span>';
+    logBody.innerHTML = '<tr class="empty-row"><td colspan="3">run your code to see the step-by-step trace</td></tr>';
+    graphicsBox.innerHTML = '<span class="placeholder">live variable state will appear here</span>';
+    outcount.textContent = '0 chars';
+    stepcount.textContent = '0 / 0 steps';
+    varcount.textContent = '0 vars';
+    playBtn.disabled = true;
+    playBtn.innerHTML = '<i>&#9654;</i> Play';
+  }
+  resetBtn.addEventListener('click', resetPanels);
+
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  }
+
+  function buildCodeView() {
+    const srcLines = codeEl.value.split('\n');
+    codeViewEl.innerHTML = srcLines.map((l, idx) =>
+      '<span class="cline" data-ln="' + (idx + 1) + '">' + (esc(l) || ' ') + '</span>'
+    ).join('\n');
+  }
+
+  function highlightLine(ln) {
+    const prev = codeViewEl.querySelector('.cline.active');
+    if (prev) prev.classList.remove('active');
+    const cur = codeViewEl.querySelector('.cline[data-ln="' + ln + '"]');
+    if (cur) {
+      cur.classList.add('active');
+      cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function computeMaxAbs(events) {
+    let m = 1;
+    events.forEach(ev => {
+      Object.values(ev.locals || {}).forEach(v => {
+        if (typeof v === 'number' && isFinite(v)) m = Math.max(m, Math.abs(v));
+      });
+    });
+    return m;
+  }
+
+  function renderGraphics(locals) {
+    const keys = Object.keys(locals || {});
+    if (!keys.length) {
+      graphicsBox.innerHTML = '<span class="placeholder">no local variables at this step</span>';
+      varcount.textContent = '0 vars';
+      return;
+    }
+    varcount.textContent = keys.length + (keys.length === 1 ? ' var' : ' vars');
+    graphicsBox.innerHTML = keys.map(k => {
+      const v = locals[k];
+      if (typeof v === 'number' && isFinite(v)) {
+        const pct = Math.max(4, Math.min(100, (Math.abs(v) / maxAbsNum) * 100));
+        return '<div class="var-card">' +
+          '<div class="var-head"><span class="var-name">' + esc(k) + '</span><span class="var-val">' + esc(v) + '</span></div>' +
+          '<div class="var-bar-track"><div class="var-bar-fill' + (v < 0 ? ' neg' : '') + '" style="width:' + pct + '%"></div></div>' +
+          '</div>';
+      }
+      if (Array.isArray(v)) {
+        const cells = v.slice(0, 24).map(item => '<div class="var-cell">' + esc(typeof item === 'object' ? JSON.stringify(item) : item) + '</div>').join('');
+        return '<div class="var-card">' +
+          '<div class="var-head"><span class="var-name">' + esc(k) + '</span><span class="var-val">len=' + v.length + '</span></div>' +
+          '<div class="var-cells">' + cells + '</div>' +
+          '</div>';
+      }
+      let display;
+      try { display = typeof v === 'object' ? JSON.stringify(v) : String(v); } catch (e) { display = String(v); }
+      return '<div class="var-card"><div class="var-head"><span class="var-name">' + esc(k) + '</span><span class="var-val">' + esc(display) + '</span></div></div>';
+    }).join('');
+  }
+
+  function clearEmptyRow() {
+    const e = logBody.querySelector('.empty-row');
+    if (e) e.remove();
+  }
+
+  function addStepRow(i, ev, srcLine) {
+    clearEmptyRow();
+    const tr = document.createElement('tr');
+    tr.className = (i % 2 === 0 ? 'odd' : '') + ' current';
+    const prevCurrent = logBody.querySelector('tr.current');
+    if (prevCurrent) prevCurrent.classList.remove('current');
+    tr.innerHTML = '<td>' + (i + 1) + '</td><td class="lineno">' + ev.line + '</td><td>' + esc(srcLine) + '</td>';
+    logBody.appendChild(tr);
+    tr.scrollIntoView({ block: 'nearest' });
+  }
+
+  function appendOutputDelta(delta) {
+    if (!delta) return;
+    if (outputBox.querySelector('.placeholder')) outputBox.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = delta;
+    outputBox.appendChild(span);
+    outputBox.scrollTop = outputBox.scrollHeight;
+    outcount.textContent = outputBox.textContent.length + ' chars';
+  }
+
+  function playStep() {
+    if (!trace || stepIndex >= trace.events.length) {
+      stopPlay();
+      if (trace && trace.error) {
+        appendOutputDelta('\n' + trace.error);
+        setStatus('finished with an error', 'err');
+      } else {
+        setStatus('finished · ' + (trace ? trace.events.length : 0) + ' steps', 'ready');
+      }
+      playBtn.innerHTML = '<i>&#9654;</i> Play';
+      return;
+    }
+    const srcLines = codeEl.value.split('\n');
+    const ev = trace.events[stepIndex];
+    const srcLine = srcLines[ev.line - 1] !== undefined ? srcLines[ev.line - 1].trim() : '';
+    highlightLine(ev.line);
+    addStepRow(stepIndex, ev, srcLine);
+    appendOutputDelta(ev.outDelta);
+    renderGraphics(ev.locals);
+    stepcount.textContent = (stepIndex + 1) + ' / ' + trace.events.length + ' steps';
+    stepIndex++;
+  }
+
+  function startPlay() {
+    if (!trace) return;
+    stopPlay();
+    playBtn.innerHTML = '<i>&#10074;&#10074;</i> Pause';
+    playTimer = setInterval(playStep, parseInt(speedInput.value, 10));
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (playTimer) {
+      stopPlay();
+      playBtn.innerHTML = '<i>&#9654;</i> Play';
+      setStatus('paused', null);
+    } else {
+      if (stepIndex >= (trace ? trace.events.length : 0)) stepIndex = 0;
+      startPlay();
+      setStatus('playing…', 'busy');
+    }
+  });
+  speedInput.addEventListener('input', () => { if (playTimer) startPlay(); });
+
+  async function boot() {
+    try {
+      pyodide = await loadPyodide();
+      setStatus('ready', 'ready');
+      runBtn.disabled = false;
+    } catch (e) {
+      setStatus('failed to load interpreter', 'err');
+    }
+  }
+  boot();
+
+  const DRIVER = `
+import sys, io, json, traceback
+
+_src = USER_CODE
+events = []
+buf = io.StringIO()
+_old_out, _old_err = sys.stdout, sys.stderr
+sys.stdout = buf
+sys.stderr = buf
+MAX_EVENTS = 400
+error = None
+
+def _safe(v):
+    try:
+        json.dumps(v)
+        return v
+    except Exception:
+        try:
+            return repr(v)
+        except Exception:
+            return "<unrepr>"
+
+_last_len = [0]
+
+def _tracer(frame, event, arg):
+    if frame.f_code.co_filename != "<usercode>":
+        return None
+    if event == "line":
+        if len(events) < MAX_EVENTS:
+            locs = {}
+            for k, v in list(frame.f_locals.items()):
+                if k.startswith("__"):
+                    continue
+                locs[k] = _safe(v)
+            cur = buf.getvalue()
+            delta = cur[_last_len[0]:]
+            _last_len[0] = len(cur)
+            events.append({"line": frame.f_lineno, "locals": locs, "outDelta": delta})
+        else:
+            sys.settrace(None)
+    return _tracer
+
+try:
+    _compiled = compile(_src, "<usercode>", "exec")
+    sys.settrace(_tracer)
+    exec(_compiled, {})
+except Exception:
+    error = traceback.format_exc()
+finally:
+    sys.settrace(None)
+    tail = buf.getvalue()[_last_len[0]:]
+    if tail:
+        events.append({"line": events[-1]["line"] if events else 1, "locals": events[-1]["locals"] if events else {}, "outDelta": tail})
+    sys.stdout, sys.stderr = _old_out, _old_err
+
+json.dumps({"events": events, "error": error, "truncated": len(events) >= MAX_EVENTS})
+`;
+
+  async function run() {
+    if (!pyodide || runBtn.disabled) return;
+    resetPanels();
+    runBtn.disabled = true;
+    setStatus('executing…', 'busy');
+    buildCodeView();
+    try {
+      pyodide.globals.set('USER_CODE', codeEl.value);
+      const resultJson = await pyodide.runPythonAsync(DRIVER);
+      const result = JSON.parse(resultJson);
+      trace = { events: result.events, error: result.error, truncated: result.truncated };
+      maxAbsNum = computeMaxAbs(trace.events);
+      stepIndex = 0;
+      editorShell.classList.add('animating');
+      playBtn.disabled = trace.events.length === 0 && !trace.error;
+      if (!trace.events.length && trace.error) {
+        appendOutputDelta(trace.error);
+        setStatus('error — nothing to trace', 'err');
+      } else {
+        setStatus(trace.events.length + ' steps captured' + (trace.truncated ? ' (truncated at 400)' : '') + ' · press Play', 'ready');
+      }
+      stepcount.textContent = '0 / ' + trace.events.length + ' steps';
+    } catch (e) {
+      appendOutputDelta(String(e));
+      setStatus('failed to run', 'err');
+    } finally {
+      runBtn.disabled = false;
+    }
+  }
+
+  runBtn.addEventListener('click', run);
+  codeEl.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+      codeEl.value = codeEl.value.slice(0, start) + '    ' + codeEl.value.slice(end);
+      codeEl.selectionStart = codeEl.selectionEnd = start + 4;
+      updateLines();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+      const value = codeEl.value;
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+      const currentLine = value.slice(lineStart, start);
+      const indentMatch = currentLine.match(/^[ \t]*/);
+      let indent = indentMatch ? indentMatch[0] : '';
+      const trimmed = currentLine.trim();
+      if (trimmed.endsWith(':')) indent += '    ';
+      const insert = '\n' + indent;
+      codeEl.value = value.slice(0, start) + insert + value.slice(end);
+      codeEl.selectionStart = codeEl.selectionEnd = start + insert.length;
+      updateLines();
+      return;
+    }
+    if (e.key === 'Backspace') {
+      const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+      if (start === end) {
+        const value = codeEl.value;
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const before = value.slice(lineStart, start);
+        if (before.length > 0 && /^[ ]+$/.test(before)) {
+          e.preventDefault();
+          const removeCount = ((before.length - 1) % 4) + 1;
+          codeEl.value = value.slice(0, start - removeCount) + value.slice(start);
+          codeEl.selectionStart = codeEl.selectionEnd = start - removeCount;
+          updateLines();
+        }
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
